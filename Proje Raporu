@@ -1,0 +1,130 @@
+```markdown
+# Yemekhane Takip Sistemi — Proje Raporu
+
+- **Öğrenci / Geliştirici:** Enes Demirörs
+- **Üniversite / Bölüm:** Bursa Uludağ Üniversitesi, İnegöl İşletme Fakültesi — Yönetim Bilişim Sistemleri (2. Sınıf)
+- **Proje Deposu:** https://github.com/enes432/YemekhaneTakipSistemi
+- **Proje Panosu (GitHub Projects):** https://github.com/users/enes432/projects/2
+- **Lisans:** MIT Lisansı
+- **Tarih:** 1 Ocak 2027
+
+---
+
+## 1. Projenin Amacı ve Kapsamı
+
+**Yemekhane Takip Sistemi**, üniversite öğrencilerinin yemekhane kart bakiyelerini, günlük menü bilgilerini ve öğün bazlı turnike/geçiş kayıtlarını düzenli ve hatasız şekilde takip etmek amacıyla geliştirilmiş **C# (Windows Forms)** ve **MySQL** tabanlı bir masaüstü uygulamasıdır.
+
+Proje kapsamında:
+- Öğrencilerin kart bakiyelerinin anlık olarak görüntülenmesi ve bakiye yükleme işlemlerinin yapılması,
+- Günün tarihine (`DateTime.Today`) göre **Sabah**, **Ogle** ve **Aksam** menülerinin listelenmesi,
+- Yetersiz bakiye ve aynı öğün için mükerrer geçiş durumlarının engellenerek tüm başarılı/başarısız denemelerin veritabanına kaydedilmesi hedeflenmiştir.
+
+---
+
+## 2. Kullanılan Teknolojiler ve Geliştirme Ortamı
+
+- **Programlama Dili:** C# (.NET Framework)
+- **Arayüz Teknolojisi:** Windows Forms (`Form1.cs`, `Form1.Designer.cs`)
+- **Veritabanı:** MySQL (`yemekhane_db`) ve `MySql.Data` NuGet paketi
+- **Versiyon Kontrolü ve Proje Yönetimi:** Git, GitHub (`enes432/YemekhaneTakipSistemi`), GitHub Projects ve GitHub Releases
+- **Yapılandırma Güvenliği:** `App.config.example` ve `.gitignore`
+
+---
+
+## 3. Sistem Mimarisi (Katmanlı Yapı)
+
+Proje, sürdürülebilirlik ve sorumlulukların ayrılması (*Separation of Concerns*) ilkesine uygun olarak **4 katmanlı** bir yapıda tasarlanmıştır:
+
+YemekhaneTakipSistemi/
+├── BLL/                 # İş mantığı katmanı (YemekhaneServisi.cs)
+├── DAL/                 # Veri erişim katmanı (IYemekhaneDeposu.cs, YemekhaneDeposu.cs)
+├── Entities/            # Varlık sınıfları (Ogrenci, YemekhaneKarti, GunlukMenu, GecisKaydi)
+├── Properties/          # Proje ayarları (AssemblyInfo.cs)
+├── database/
+│   └── yemekhane_db.sql # Veritabanı şeması ve örnek veriler
+├── App.config.example   # Örnek bağlantı yapılandırması
+├── Form1.cs             # Ana arayüz formu ve olay yönetimi
+├── Form1.Designer.cs    # Form tasarım dosyası
+├── Program.cs           # Uygulama giriş noktası
+├── nypproje.csproj      # Proje dosyası
+└── packages.config      # NuGet paket yapılandırması
+
+- **Entities (Varlık Katmanı):** Sistemdeki temel nesneleri (`Ogrenci`, `YemekhaneKarti`, `GunlukMenu`, `GecisKaydi`) modeller.
+- **DAL (Veri Erişim Katmanı):** `IYemekhaneDeposu` arayüzü ve `YemekhaneDeposu` sınıfı üzerinden tüm MySQL sorgularını parametreli olarak yürütür. `OgrenciIdGetir`, `OgrenciGetir`, `KartGetir`, `GunlukMenuleriGetir`, `GecisleriGetir`, `BugunGecisYaptiMi`, `BakiyeGuncelle` ve `GecisKaydet` metotlarını barındırır.
+- **BLL (İş Mantığı Katmanı):** `YemekhaneServisi` sınıfı aracılığıyla kart/menü doğrulamaları, yetersiz bakiye kontrolü, aynı öğüne mükerrer geçiş engeli ve bakiye yükleme kurallarını uygular.
+- **UI (Arayüz Katmanı):** `Form1` üzerinde öğrenci no girişi, öğün seçimi, bakiye yükleme, geçiş yapma ve geçmiş geçiş kayıtlarının `DataGridView` içinde listelenmesini sağlar.
+
+---
+
+## 4. Veritabanı Tasarımı (`yemekhane_db`)
+
+Veritabanı ilişkisel yapıda 4 temel tablodan oluşmaktadır:
+
+| Tablo Adı | Açıklama |
+| :--- | :--- |
+| **`ogrenciler`** | Öğrenci kimlik bilgilerini (`ogrenci_id`, `ogrenci_no`, `ad_soyad`, `bolum`) tutar. |
+| **`yemekhane_kartlari`** | Öğrencilere tanımlı kartları ve güncel bakiyeleri (`kart_id`, `ogrenci_id`, `bakiye`) saklar. |
+| **`gunluk_menuler`** | Tarih ve öğün bazlı (`Sabah`, `Ogle`, `Aksam`) yemek listesi ve ücret bilgilerini içerir. |
+| **`gecis_kayitlari`** | Yapılan tüm başarılı/başarısız geçiş denemelerini (`kayit_id`, `ogrenci_id`, `menu_id`, `gecis_tarihi`, `ucret`, `basarili_mi`) loglar. |
+
+---
+
+## 5. Uygulama Özellikleri ve İş Kuralları
+
+1. **Yer Tutucu (Placeholder) Davranışı:** `txtOgrenciNo` kutusunda başlangıçta `"Öğrenci No giriniz"` ipucu yer alır; kutudan çıkıldığında (`Leave`) girilen numaraya göre bakiye ve geçmiş geçiş tablosu otomatik güncellenir.
+2. **Bakiye Yükleme:** Sıfırdan büyük tutarlar `numYukleme` üzerinden doğrulamalı olarak karta eklenir ve arayüz anında yenilenir.
+3. **Öğün Bazlı Geçiş Kontrolü:**
+   - Geçersiz veya kartı bulunmayan öğrenci numarası reddedilir.
+   - Seçili öğün (`Sabah`, `Ogle`, `Aksam`) için o güne ait menü tanımlı değilse kullanıcı uyarılır.
+   - Bakiye menü ücretinden düşükse geçiş reddedilir ve başarısız kayıt düşülür.
+   - Aynı gün ve öğün için daha önce başarılı geçiş yapılmışsa mükerrer geçiş engellenir.
+   - Başarılı geçişte kart bakiyesi düşülür ve kayıt `Başarılı` olarak listelenir.
+
+---
+
+## 6. Güvenlik, Depo Hijyeni ve Dağıtım
+
+- **Gizli Bilgi Yönetimi:** Gerçek MySQL sunucu/parola bilgilerini içeren `App.config` dosyası repoya eklenmemiştir; kurulum için kök dizinde `App.config.example` şablonu sunulmuştur.
+- **`.gitignore` Yapılandırması:** `bin/`, `obj/` ve `.vs/` gibi derleme ve IDE çıktıları Git takibinden hariç tutulmuştur.
+- **Dokümantasyon (`README.md`):** Kurulum adımları, veritabanı oluşturma (`SOURCE database/yemekhane_db.sql`), örnek bakım/test sorguları ve lisans bilgileri `README.md` üzerinden belgelenmiştir.
+- **Dağıtım (GitHub Releases):** Kaynak koddan derleme yapmak istemeyen kullanıcılar için çalıştırılabilir `.exe` ve gerekli `.dll` dosyalarını içeren sürüm paketi GitHub Releases üzerinden paylaşılmaya hazır hâle getirilmiştir.
+
+---
+
+## 7. Test Senaryoları ve Bakım Sorguları
+
+Sistem, örnek test öğrencisi **`2025000001`** üzerinden aşağıdaki senaryolarla doğrulanmıştır:
+
+| Test Senaryosu | Beklenen Sonuç |
+| :--- | :--- |
+| Boş açılış | `txtOgrenciNo` içinde `"Öğrenci No giriniz"` görünmesi, bakiye alanının `Bakiye: -` olması |
+| `2025000001` girişi | Öğrenci bakiyesi ve geçmiş geçiş kayıtlarının otomatik yüklenmesi |
+| Bakiye yükleme | Girilen tutarın bakiyeye eklenmesi ve bilgi mesajı gösterilmesi |
+| Başarılı geçiş | Bakiyenin menü ücreti kadar düşmesi ve tabloya `Başarılı` satırının eklenmesi |
+| Mükerrer geçiş denemesi | Aynı öğüne ikinci girişin reddedilmesi |
+| Yetersiz bakiye denemesi | Bakiyesi yetersiz kartta geçişin reddedilmesi ve `Red` kaydının oluşması |
+
+### Sunum Öncesi Temizlik ve Menü Sorguları
+
+-- Geçiş kayıtlarını sıfırlama
+TRUNCATE TABLE `yemekhane_db`.`gecis_kayitlari`;
+
+-- Test öğrencisinin (ogrenci_id = 1) bakiyesini sıfırlama
+UPDATE `yemekhane_db`.`yemekhane_kartlari`
+SET bakiye = 0.00
+WHERE ogrenci_id = 1;
+
+-- Sunum gününe ait örnek menü ekleme
+INSERT INTO `yemekhane_db`.`gunluk_menuler` (tarih, ogun_turu, yemekler, ucret)
+VALUES
+    ('2027-01-05', 'Sabah', 'Peynir, Zeytin, Cay', 50.00),
+    ('2027-01-05', 'Ogle', 'Mercimek, Tavuk, Pilav', 75.00),
+    ('2027-01-05', 'Aksam', 'Ezogelin, Kofte, Makarna', 85.00);
+
+---
+
+## 8. Sonuç ve Geliştirme Önerileri
+
+Yemekhane Takip Sistemi; katmanlı C# mimarisi, güvenli MySQL veri erişimi, temiz GitHub depo yönetimi ve dokümantasyonuyla teslim ve sunuma hazır bir yazılım projesi olarak tamamlanmıştır. İlerleyen sürümlerde arayüze canlı tarih seçici (`DateTimePicker`), yönetici menü ekleme ekranı ve günlük/aylık tüketim raporlama modülü eklenerek sistem daha da kapsamlı hâle getirilebilir.
+
+```
