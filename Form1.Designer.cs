@@ -1,16 +1,12 @@
-﻿namespace nyproje
+namespace nyproje
 {
     partial class Form1
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
+       
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        
+        /// <param name="disposing"
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,10 +18,6 @@
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             this.txtOgrenciNo = new System.Windows.Forms.TextBox();
@@ -44,9 +36,9 @@
             // 
             this.txtOgrenciNo.Location = new System.Drawing.Point(198, 35);
             this.txtOgrenciNo.Name = "txtOgrenciNo";
-            this.txtOgrenciNo.Size = new System.Drawing.Size(100, 22);
+            this.txtOgrenciNo.Size = new System.Drawing.Size(118, 22);
             this.txtOgrenciNo.TabIndex = 0;
-            this.txtOgrenciNo.Text = "Öğrenci No";
+            this.txtOgrenciNo.Text = "Öğrenci No Giriniz";
             // 
             // cmbOgun
             // 
