@@ -13,5 +13,6 @@ namespace nyproje.DAL
         List<GecisKaydi> GecisleriGetir(int ogrenciId);
         bool BugunGecisYaptiMi(int ogrenciId, int menuId);
         void GecisKaydet(int ogrenciId, int menuId, decimal ucret, bool basariliMi, decimal? yeniBakiye = null);
+        void BakiyeGuncelle(int ogrenciId, decimal yeniBakiye);
     }
 }

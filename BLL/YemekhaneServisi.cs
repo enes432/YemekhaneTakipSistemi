@@ -10,17 +10,9 @@ namespace nyproje.BLL
     {
         private readonly IYemekhaneDeposu _depo;
 
-        public YemekhaneServisi()
-        {
-            _depo = new YemekhaneDeposu();
-        }
-
         public YemekhaneServisi(IYemekhaneDeposu depo)
         {
-            if (depo == null)
-                throw new ArgumentNullException(nameof(depo));
-
-            _depo = depo;
+            _depo = depo ?? throw new ArgumentNullException(nameof(depo));
         }
 
         public List<GecisKaydi> GecisleriGetir(int ogrenciId)
@@ -28,23 +20,18 @@ namespace nyproje.BLL
             return _depo.GecisleriGetir(ogrenciId);
         }
 
-        public bool AyniOgunGecisVarMi(int ogrenciId, GunlukMenu menu)
-        {
-            if (menu == null)
-                return false;
-
-            return _depo.BugunGecisYaptiMi(ogrenciId, menu.MenuId);
-        }
-
         public (bool basarili, string mesaj) GecisYap(int ogrenciId, YemekhaneKarti kart, GunlukMenu menu)
         {
-            if (kart == null || menu == null)
-                return (false, "Kart veya menü bilgisi eksik.");
+            if (kart == null)
+                return (false, "Reddedildi: Kart bulunamadı.");
 
-            if (AyniOgunGecisVarMi(ogrenciId, menu))
+            if (menu == null)
+                return (false, "Reddedildi: Menü bulunamadı.");
+
+            if (_depo.BugunGecisYaptiMi(ogrenciId, menu.MenuId))
             {
                 _depo.GecisKaydet(ogrenciId, menu.MenuId, menu.Ucret, false, null);
-                return (false, "Reddedildi: Bu öğünde zaten geçiş yapılmış.");
+                return (false, "Reddedildi: Bu ogunde zaten geçiş yapılmış.");
             }
 
             if (!kart.BakiyeDus(menu.Ucret))
@@ -55,6 +42,15 @@ namespace nyproje.BLL
 
             _depo.GecisKaydet(ogrenciId, menu.MenuId, menu.Ucret, true, kart.Bakiye);
             return (true, $"Onaylandı. Kalan bakiye: {kart.Bakiye:C2}");
+        }
+
+        public void BakiyeYukle(int ogrenciId, YemekhaneKarti kart, decimal tutar)
+        {
+            if (kart == null || tutar <= 0)
+                return;
+
+            kart.BakiyeYukle(tutar);
+            _depo.BakiyeGuncelle(ogrenciId, kart.Bakiye);
         }
     }
 }

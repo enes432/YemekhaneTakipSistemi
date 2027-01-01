@@ -178,6 +178,20 @@ namespace nyproje.DAL
             }
         }
 
+        public void BakiyeGuncelle(int ogrenciId, decimal yeniBakiye)
+        {
+            string sql = "UPDATE yemekhane_kartlari SET bakiye = @bakiye WHERE ogrenci_id = @ogrenciId;";
+
+            using (MySqlConnection conn = new MySqlConnection(_baglantiCumlesi))
+            using (MySqlCommand cmd = new MySqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@bakiye", yeniBakiye);
+                cmd.Parameters.AddWithValue("@ogrenciId", ogrenciId);
+                conn.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
         public void GecisKaydet(int ogrenciId, int menuId, decimal ucret, bool basariliMi, decimal? yeniBakiye = null)
         {
             using (MySqlConnection conn = new MySqlConnection(_baglantiCumlesi))

@@ -11,7 +11,7 @@ namespace nyproje
     public partial class Form1 : Form
     {
         private readonly IYemekhaneDeposu _depo = new YemekhaneDeposu();
-        private readonly YemekhaneServisi _servis = new YemekhaneServisi();
+        private readonly YemekhaneServisi _servis;
 
         private readonly Dictionary<string, int> _ogrenciIdleri = new Dictionary<string, int>();
         private readonly Dictionary<string, YemekhaneKarti> _kartlar = new Dictionary<string, YemekhaneKarti>();
@@ -20,6 +20,7 @@ namespace nyproje
         public Form1()
         {
             InitializeComponent();
+            _servis = new YemekhaneServisi(_depo);
             VerileriYukle();
             EkraniGuncelle();
         }
@@ -62,8 +63,6 @@ namespace nyproje
             if (_ogrenciIdleri.TryGetValue(ogrenciNo, out int kayitliId))
                 return kayitliId;
 
-            // OgrenciGetir id dondurmedigi icin ilk test kaydi 1; birden fazla ogrenci varsa
-            // depo tarafina OgrenciIdGetir(string ogrenciNo) metodu eklemek en temizi.
             return 1;
         }
 
@@ -78,30 +77,6 @@ namespace nyproje
                 }
             }
             return null;
-        }
-
-        private void btnBakiyeYukle_Click(object sender, EventArgs e)
-        {
-            string ogrenciNo = txtOgrenciNo.Text.Trim();
-            OgrenciKaydiniYukle(ogrenciNo);
-
-            if (!_kartlar.TryGetValue(ogrenciNo, out YemekhaneKarti kart))
-            {
-                MessageBox.Show("Kart bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            if (!kart.BakiyeYukle(numYukleme.Value))
-            {
-                MessageBox.Show("Yüklenecek tutar 0'dan büyük olmalıdır.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int ogrenciId = OgrenciIdGetir(ogrenciNo);
-            _depo.GecisKaydet(ogrenciId, 1, 0m, true, kart.Bakiye);
-
-            EkraniGuncelle();
-            MessageBox.Show("Bakiye yüklendi.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void btnGecisYap_Click(object sender, EventArgs e)
@@ -135,6 +110,39 @@ namespace nyproje
                 MessageBoxButtons.OK,
                 sonuc.basarili ? MessageBoxIcon.Information : MessageBoxIcon.Warning
             );
+        }
+
+        private void btnBakiyeYukle_Click(object sender, EventArgs e)
+        {
+            string ogrenciNo = txtOgrenciNo.Text.Trim();
+            decimal tutar = numYukleme.Value;
+
+            if (string.IsNullOrWhiteSpace(ogrenciNo))
+            {
+                MessageBox.Show("Öğrenci No gir.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (tutar <= 0)
+            {
+                MessageBox.Show("Yüklenecek tutar 0'dan büyük olmalı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            OgrenciKaydiniYukle(ogrenciNo);
+            int ogrenciId = OgrenciIdGetir(ogrenciNo);
+
+            if (!_kartlar.TryGetValue(ogrenciNo, out YemekhaneKarti kart))
+            {
+                MessageBox.Show("Kart bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            _servis.BakiyeYukle(ogrenciId, kart, tutar);
+            numYukleme.Value = 0;
+
+            EkraniGuncelle();
+            MessageBox.Show("Bakiye yüklendi.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void EkraniGuncelle()
