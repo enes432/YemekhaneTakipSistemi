@@ -1,94 +1,128 @@
-﻿using nypproje.Entities;
+using nypproje.Entities;
 using nyproje.BLL;
 using nyproje.DAL;
 using nyproje.Entities;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace nyproje
 {
     public partial class Form1 : Form
     {
+        private const string OgrenciNoIpucu = "Öğrenci No giriniz";
+
         private readonly IYemekhaneDeposu _depo = new YemekhaneDeposu();
         private readonly YemekhaneServisi _servis;
 
-        private readonly Dictionary<string, int> _ogrenciIdleri = new Dictionary<string, int>();
-        private readonly Dictionary<string, YemekhaneKarti> _kartlar = new Dictionary<string, YemekhaneKarti>();
         private List<GunlukMenu> _menuler = new List<GunlukMenu>();
 
         public Form1()
         {
             InitializeComponent();
             _servis = new YemekhaneServisi(_depo);
-            VerileriYukle();
+            OgunleriHazirla();
             EkraniGuncelle();
         }
 
-        private void VerileriYukle()
+        private void OgunleriHazirla()
         {
             cmbOgun.Items.Clear();
             cmbOgun.Items.AddRange(new object[] { "Sabah", "Ogle", "Aksam" });
             cmbOgun.SelectedIndex = 1;
 
-            if (string.IsNullOrWhiteSpace(txtOgrenciNo.Text))
-                txtOgrenciNo.Text = "2025001";
-
+            OgrenciNoIpucuGoster();
             _menuler = _depo.GunlukMenuleriGetir(DateTime.Today);
-            OgrenciKaydiniYukle(txtOgrenciNo.Text.Trim());
         }
 
-        private void OgrenciKaydiniYukle(string ogrenciNo)
+        private void TxtOgrenciNo_Enter(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(ogrenciNo))
-                return;
+            if (OgrenciNoIpucuMu(txtOgrenciNo.Text))
+            {
+                txtOgrenciNo.Clear();
+                txtOgrenciNo.ForeColor = SystemColors.WindowText;
+            }
+        }
 
-            Ogrenci ogrenci = _depo.OgrenciGetir(ogrenciNo);
+        private void TxtOgrenciNo_Leave(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtOgrenciNo.Text))
+                OgrenciNoIpucuGoster();
+
+            EkraniGuncelle();
+        }
+
+        private void OgrenciNoIpucuGoster()
+        {
+            txtOgrenciNo.Text = OgrenciNoIpucu;
+            txtOgrenciNo.ForeColor = Color.Gray;
+        }
+
+        private bool OgrenciNoIpucuMu(string metin)
+        {
+            string kirpilmis = (metin ?? string.Empty).Trim();
+            return string.Equals(kirpilmis, OgrenciNoIpucu, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(kirpilmis, "Öğrenci No", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(kirpilmis, "Ogrenci No", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private string GirilenOgrenciNo()
+        {
+            string metin = txtOgrenciNo.Text.Trim();
+            return OgrenciNoIpucuMu(metin) ? string.Empty : metin;
+        }
+
+        private bool AktifKayitlariGetir(string ogrenciNo, out int ogrenciId, out YemekhaneKarti kart)
+        {
+            ogrenciId = 0;
+            kart = null;
+
+            string temizNo = (ogrenciNo ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(temizNo))
+                return false;
+
+            Ogrenci ogrenci = _depo.OgrenciGetir(temizNo);
             if (ogrenci == null)
-                return;
+                return false;
 
-            int ogrenciId = OgrenciIdGetir(ogrenciNo);
+            ogrenciId = _depo.OgrenciIdGetir(temizNo);
             if (ogrenciId <= 0)
-                return;
+                return false;
 
-            _ogrenciIdleri[ogrenciNo] = ogrenciId;
-
-            YemekhaneKarti kart = _depo.KartGetir(ogrenciId);
-            if (kart != null)
-                _kartlar[ogrenciNo] = kart;
-        }
-
-        private int OgrenciIdGetir(string ogrenciNo)
-        {
-            if (_ogrenciIdleri.TryGetValue(ogrenciNo, out int kayitliId))
-                return kayitliId;
-
-            return 1;
+            kart = _depo.KartGetir(ogrenciId);
+            return kart != null;
         }
 
         private GunlukMenu SeciliMenuyuBul(string ogunTuru)
         {
-            foreach (GunlukMenu m in _menuler)
+            foreach (GunlukMenu menu in _menuler)
             {
-                if (m.Tarih.Date == DateTime.Today &&
-                    string.Equals(m.OgunTuru, ogunTuru, StringComparison.OrdinalIgnoreCase))
+                if (menu.Tarih.Date == DateTime.Today &&
+                    string.Equals(menu.OgunTuru, ogunTuru, StringComparison.OrdinalIgnoreCase))
                 {
-                    return m;
+                    return menu;
                 }
             }
+
             return null;
         }
 
         private void btnGecisYap_Click(object sender, EventArgs e)
         {
-            string ogrenciNo = txtOgrenciNo.Text.Trim();
+            string ogrenciNo = GirilenOgrenciNo();
             string seciliOgun = cmbOgun.SelectedItem != null ? cmbOgun.SelectedItem.ToString() : "Ogle";
 
-            OgrenciKaydiniYukle(ogrenciNo);
-
-            if (!_kartlar.TryGetValue(ogrenciNo, out YemekhaneKarti kart))
+            if (string.IsNullOrWhiteSpace(ogrenciNo))
             {
-                MessageBox.Show("Kart bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Öğrenci No giriniz.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtOgrenciNo.Focus();
+                return;
+            }
+
+            if (!AktifKayitlariGetir(ogrenciNo, out int ogrenciId, out YemekhaneKarti kart))
+            {
+                MessageBox.Show("Öğrenci veya kart bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -99,9 +133,7 @@ namespace nyproje
                 return;
             }
 
-            int ogrenciId = OgrenciIdGetir(ogrenciNo);
             var sonuc = _servis.GecisYap(ogrenciId, kart, menu);
-
             EkraniGuncelle();
 
             MessageBox.Show(
@@ -114,12 +146,13 @@ namespace nyproje
 
         private void btnBakiyeYukle_Click(object sender, EventArgs e)
         {
-            string ogrenciNo = txtOgrenciNo.Text.Trim();
+            string ogrenciNo = GirilenOgrenciNo();
             decimal tutar = numYukleme.Value;
 
             if (string.IsNullOrWhiteSpace(ogrenciNo))
             {
-                MessageBox.Show("Öğrenci No gir.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Öğrenci No giriniz.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtOgrenciNo.Focus();
                 return;
             }
 
@@ -129,12 +162,9 @@ namespace nyproje
                 return;
             }
 
-            OgrenciKaydiniYukle(ogrenciNo);
-            int ogrenciId = OgrenciIdGetir(ogrenciNo);
-
-            if (!_kartlar.TryGetValue(ogrenciNo, out YemekhaneKarti kart))
+            if (!AktifKayitlariGetir(ogrenciNo, out int ogrenciId, out YemekhaneKarti kart))
             {
-                MessageBox.Show("Kart bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Öğrenci veya kart bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -147,18 +177,20 @@ namespace nyproje
 
         private void EkraniGuncelle()
         {
-            string ogrenciNo = txtOgrenciNo.Text.Trim();
-            OgrenciKaydiniYukle(ogrenciNo);
+            string ogrenciNo = GirilenOgrenciNo();
 
-            if (_kartlar.TryGetValue(ogrenciNo, out YemekhaneKarti kart))
-                lblBakiye.Text = "Bakiye: " + kart.Bakiye.ToString("C2");
-            else
+            if (!AktifKayitlariGetir(ogrenciNo, out int ogrenciId, out YemekhaneKarti kart))
+            {
                 lblBakiye.Text = "Bakiye: -";
+                dgvGecisler.DataSource = null;
+                return;
+            }
 
-            int ogrenciId = OgrenciIdGetir(ogrenciNo);
+            lblBakiye.Text = "Bakiye: " + kart.Bakiye.ToString("C2");
+
             List<GecisKaydi> gecisler = _servis.GecisleriGetir(ogrenciId);
-
             var satirlar = new List<object>();
+
             foreach (GecisKaydi g in gecisler)
             {
                 satirlar.Add(new
