@@ -1,4 +1,4 @@
-﻿using nypproje.Entities;
+using nypproje.Entities;
 using nyproje.DAL;
 using nyproje.Entities;
 using System;
@@ -31,7 +31,7 @@ namespace nyproje.BLL
             if (_depo.BugunGecisYaptiMi(ogrenciId, menu.MenuId))
             {
                 _depo.GecisKaydet(ogrenciId, menu.MenuId, menu.Ucret, false, null);
-                return (false, "Reddedildi: Bu ogunde zaten geçiş yapılmış.");
+                return (false, "Reddedildi: Bu öğünde zaten geçiş yapılmış.");
             }
 
             if (!kart.BakiyeDus(menu.Ucret))
@@ -40,6 +40,7 @@ namespace nyproje.BLL
                 return (false, "Reddedildi: Yetersiz bakiye.");
             }
 
+            _depo.BakiyeGuncelle(ogrenciId, kart.Bakiye);
             _depo.GecisKaydet(ogrenciId, menu.MenuId, menu.Ucret, true, kart.Bakiye);
             return (true, $"Onaylandı. Kalan bakiye: {kart.Bakiye:C2}");
         }
