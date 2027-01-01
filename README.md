@@ -92,8 +92,3 @@ SET bakiye = 0.00
 WHERE ogrenci_id = 1;
 Lisans
 Bu proje MIT Lisansı kapsamında lisanslanmıştır.
-
-
-> **Küçük kontrol:** Depodaki proje dosyasının adı ekran görüntülerinde `nyproje.csproj` değil `nypproje.csproj` olarak görünüyor;
-üstteki metinde mevcut `README`'deki gibi `nypproje.csproj` bıraktım.
-Eğer GitHub'daki gerçek dosya adı farklıysa o tek satırı eşitlemen yeterli.
