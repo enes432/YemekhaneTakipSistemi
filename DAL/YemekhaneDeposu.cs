@@ -1,4 +1,4 @@
-﻿using MySql.Data.MySqlClient;
+using MySql.Data.MySqlClient;
 using nypproje.Entities;
 using nyproje.Entities;
 using System;
@@ -16,14 +16,32 @@ namespace nyproje.DAL
             _baglantiCumlesi = ConfigurationManager.ConnectionStrings["YemekhaneDb"].ConnectionString;
         }
 
-        public Ogrenci OgrenciGetir(string ogrenciNo)
+        public int OgrenciIdGetir(string ogrenciNo)
         {
-            string sql = "SELECT ogrenci_no, ad_soyad, bolum FROM ogrenciler WHERE ogrenci_no = @ogrenciNo;";
+            string sql = "SELECT ogrenci_id FROM ogrenciler WHERE ogrenci_no = @ogrenciNo LIMIT 1;";
 
             using (MySqlConnection conn = new MySqlConnection(_baglantiCumlesi))
             using (MySqlCommand cmd = new MySqlCommand(sql, conn))
             {
-                cmd.Parameters.AddWithValue("@ogrenciNo", ogrenciNo);
+                cmd.Parameters.AddWithValue("@ogrenciNo", (ogrenciNo ?? string.Empty).Trim());
+                conn.Open();
+
+                object sonuc = cmd.ExecuteScalar();
+                if (sonuc == null || sonuc == DBNull.Value)
+                    return 0;
+
+                return Convert.ToInt32(sonuc);
+            }
+        }
+
+        public Ogrenci OgrenciGetir(string ogrenciNo)
+        {
+            string sql = "SELECT ogrenci_no, ad_soyad, bolum FROM ogrenciler WHERE ogrenci_no = @ogrenciNo LIMIT 1;";
+
+            using (MySqlConnection conn = new MySqlConnection(_baglantiCumlesi))
+            using (MySqlCommand cmd = new MySqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@ogrenciNo", (ogrenciNo ?? string.Empty).Trim());
                 conn.Open();
 
                 using (MySqlDataReader reader = cmd.ExecuteReader())
@@ -47,7 +65,8 @@ namespace nyproje.DAL
             string sql = @"SELECT k.kart_id, k.bakiye, o.ogrenci_no, o.ad_soyad, o.bolum
                            FROM yemekhane_kartlari k
                            INNER JOIN ogrenciler o ON o.ogrenci_id = k.ogrenci_id
-                           WHERE k.ogrenci_id = @ogrenciId;";
+                           WHERE k.ogrenci_id = @ogrenciId
+                           LIMIT 1;";
 
             using (MySqlConnection conn = new MySqlConnection(_baglantiCumlesi))
             using (MySqlCommand cmd = new MySqlCommand(sql, conn))
